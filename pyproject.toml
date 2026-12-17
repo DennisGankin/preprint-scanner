@@ -1,0 +1,14 @@
+[project]
+name = "preprint-scanner"
+version = "0.1.0"
+description = "Scan arXiv and bioRxiv preprints and rank them for lab relevance"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "feedparser==6.0.11",
+  "PyYAML==6.0.2",
+  "requests==2.32.3",
+]
+
+[tool.uv]
+package = false

@@ -1,0 +1,23 @@
+lab_description: |
+  We are a systems neuroscience lab studying closed-loop neural decoding,
+  motor cortex population dynamics, and adaptive brain-computer interfaces.
+
+days_back: 7
+max_arxiv: 300
+max_biorxiv: 300
+prefilter_size: 40
+max_interesting: 10
+min_score: 60
+
+# Optional: an OpenAI-compatible server, tried before Ollama.
+# local_llm_url: http://localhost:8000
+# local_llm_model: Qwen3.8-27B-8bit
+# local_llm_api_key: ""
+
+ollama_model: llama3.1:latest
+ollama_url: http://127.0.0.1:11434
+ollama_timeout: 90
+ollama_reprompt_attempts: 2
+arxiv_contact_email: your.email@example.org
+cache_dir: .cache/preprint-scanner/http
+fetch_cache_ttl_seconds: 21600

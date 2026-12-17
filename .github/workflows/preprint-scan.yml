@@ -1,0 +1,91 @@
+name: Preprint Scan
+
+# Manual runs only. The weekly schedule runs locally through launchd (see README).
+on:
+  workflow_dispatch:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      LAB_DESCRIPTION: ${{ secrets.LAB_DESCRIPTION }}
+      OLLAMA_MODEL: ${{ secrets.OLLAMA_MODEL }}
+      OLLAMA_URL: ${{ secrets.OLLAMA_URL }}
+      OLLAMA_REPROMPT_ATTEMPTS: ${{ secrets.OLLAMA_REPROMPT_ATTEMPTS }}
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Scan preprints
+        run: |
+          uv run python scripts/scan_preprints.py \
+            --config config/lab_profile.yaml \
+            --ollama-timeout 30 \
+            --output reports/preprint-report.md \
+            --json-output reports/preprint-report.json
+
+      - name: Add summary to run output
+        run: cat reports/preprint-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Post summary to Slack
+        if: ${{ success() && env.SLACK_WEBHOOK_URL != '' }}
+        run: |
+          uv run python - <<'PY'
+          import json
+          import os
+          import urllib.request
+          from pathlib import Path
+
+          report = Path("reports/preprint-report.md").read_text(encoding="utf-8").strip()
+          if len(report) > 3200:
+              report = report[:3200].rstrip() + "\n..."
+
+          run_url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+          payload = {
+              "text": "Weekly preprint scan report",
+              "blocks": [
+                  {
+                      "type": "header",
+                      "text": {"type": "plain_text", "text": "Weekly Preprint Scan"},
+                  },
+                  {
+                      "type": "section",
+                      "text": {"type": "mrkdwn", "text": f"<{run_url}|View workflow run and artifacts>"},
+                  },
+                  {
+                      "type": "section",
+                      "text": {"type": "mrkdwn", "text": f"```{report}```"},
+                  },
+              ],
+          }
+
+          req = urllib.request.Request(
+              os.environ["SLACK_WEBHOOK_URL"],
+              data=json.dumps(payload).encode("utf-8"),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=30) as resp:
+              status = resp.getcode()
+          if status < 200 or status >= 300:
+              raise SystemExit(f"Slack webhook failed with status {status}")
+          PY
+
+      - name: Upload report artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: preprint-report
+          path: |
+            reports/preprint-report.md
+            reports/preprint-report.json

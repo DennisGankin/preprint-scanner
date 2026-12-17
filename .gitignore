@@ -1,0 +1,14 @@
+# Local config with the lab profile and API key (copy from the example file)
+config/lab_profile.yaml
+*.env
+
+# Caches and environments
+.cache/
+.uv-cache/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Generated reports
+reports/
